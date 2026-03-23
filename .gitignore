@@ -1,0 +1,60 @@
+# See https://help.github.com/articles/ignoring-files/
+
+# Dependencies
+node_modules
+.pnp
+.pnp.*
+.yarn/*
+!.yarn/patches
+!.yarn/plugins
+!.yarn/releases
+!.yarn/versions
+
+# Next.js
+.next/
+out/
+
+# Production
+build
+dist
+
+# Testing
+coverage
+
+# Vercel
+.vercel
+
+# Turbo
+.turbo
+
+# Debug / logs
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+*.log
+
+# Env (keep tracked examples)
+.env
+.env*.local
+!.env.example
+
+# Misc
+.DS_Store
+*.pem
+
+# TypeScript
+*.tsbuildinfo
+next-env.d.ts
+
+# ESLint
+.eslintcache
+
+# IDE (optional — remove if you commit shared editor config)
+.idea
+*.swp
+*.swo
+
+# Supabase CLI local state (if used)
+.branches
+.temp

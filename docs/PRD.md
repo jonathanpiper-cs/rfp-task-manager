@@ -4,25 +4,25 @@ overview: A greenfield PRD and architecture for an RFP-centric task platform on 
 todos:
   - id: bootstrap-next-supabase
     content: Scaffold Next.js (App Router) + Supabase client, env template, and folder layout (lib/auth, lib/data interfaces + supabase impl)
-    status: pending
+    status: completed
   - id: schema-rls
     content: "Author Postgres schema migrations: customers, rfps, tasks (parent_task_id, depth checks vs org max), task_assignees (assigned_by, assigned_at), profiles/roles, org settings (max_task_nesting_depth), org + customer RFP email config; RLS including assignee-or-privileged task status updates"
-    status: pending
+    status: completed
   - id: auth-google-domain
     content: Wire Google OAuth via Supabase + AuthProvider abstraction + middleware/callback enforcing @contentstack.com
-    status: pending
+    status: completed
   - id: core-ui-views
     content: Build mobile-first My tasks (incl. Assigned by) + nested task trees + privileged system views (sort/group/hide completed) with Todoist-inspired patterns
-    status: pending
+    status: completed
   - id: api-v1
     content: Expose /api/v1 REST (or RPC) routes delegating to repositories for future automation
-    status: pending
+    status: completed
   - id: notifications
     content: Slack on assignment + channel-picker API when integrated; reminder runner behind Scheduler port + user prefs; RFP status email via EmailNotifier with org + per-customer recipient resolution
-    status: pending
+    status: completed
   - id: docs-prd
     content: Commit PRD to docs/PRD.md and add README runbook for local dev and Launch-oriented env vars
-    status: pending
+    status: completed
 isProject: false
 ---
 
