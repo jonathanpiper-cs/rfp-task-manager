@@ -159,7 +159,7 @@ export function TaskAssigneePicker({
             onFocus={() => query.trim().length > 0 && setListOpen(true)}
             onKeyDown={onKeyDown}
             placeholder="Search by name or email…"
-            className="w-full min-h-11 rounded-lg border border-[var(--border)] bg-[var(--background)] px-3 py-2 text-sm text-[var(--foreground)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-500"
+            className="w-full min-h-11 rounded-lg border border-[var(--border)] bg-[var(--background)] px-3 py-2 text-sm text-[var(--foreground)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)]"
           />
           {listOpen && query.trim().length > 0 ? (
             <ul
@@ -231,7 +231,7 @@ export function TaskAssigneePicker({
         type="button"
         disabled={saving || !hasPendingAdds}
         onClick={onAssign}
-        className="rounded-lg bg-sky-600 px-4 py-2 text-sm font-medium text-white hover:bg-sky-500 disabled:cursor-not-allowed disabled:opacity-50 dark:bg-sky-500"
+        className="rounded-lg bg-[var(--accent)] px-4 py-2 text-sm font-medium text-white hover:bg-[var(--accent-hover)] disabled:cursor-not-allowed disabled:opacity-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)] transition-colors"
       >
         {saving ? "Saving…" : "Assign"}
       </button>

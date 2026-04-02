@@ -14,13 +14,13 @@ export function AppNav({
   const admin = profile.role === "admin";
 
   const link =
-    "rounded-lg px-3 py-2 text-sm font-medium text-[var(--foreground)] hover:bg-[var(--surface)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-500";
+    "rounded-lg px-3 py-2 text-sm font-medium text-[var(--foreground)] hover:bg-[var(--surface)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)]";
 
   return (
     <header className="sticky top-0 z-10 border-b border-[var(--border)] bg-[var(--background)]/90 backdrop-blur">
       <div className="mx-auto flex max-w-5xl flex-col gap-3 px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
         <div className="flex flex-wrap items-center gap-1">
-          <span className="mr-2 text-sm font-semibold text-[var(--foreground)]">RFP Tasks</span>
+          <span className="mr-2 text-sm font-semibold text-[var(--accent)]">RFP Tasks</span>
           <NavLink href="/my-tasks" className={link}>
             My tasks
           </NavLink>

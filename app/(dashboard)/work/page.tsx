@@ -198,7 +198,7 @@ export default async function WorkPage({
         <div className="flex items-end">
           <button
             type="submit"
-            className="min-h-11 rounded-lg bg-sky-600 px-4 py-2 font-medium text-white dark:bg-sky-500"
+            className="min-h-11 rounded-lg bg-[var(--accent)] px-4 py-2 font-medium text-white hover:bg-[var(--accent-hover)]"
           >
             Apply
           </button>
@@ -238,7 +238,7 @@ export default async function WorkPage({
                             timeStyle: "short",
                           })}
                         </p>
-                        <Link href={`/rfps/${t.rfp_id}`} className="text-sm font-medium text-sky-600 dark:text-sky-400">
+                        <Link href={`/rfps/${t.rfp_id}`} className="text-sm font-medium text-[var(--accent)]">
                           Open RFP
                         </Link>
                       </div>

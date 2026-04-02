@@ -16,13 +16,14 @@ export default async function CustomerDetailPage({ params }: { params: Promise<{
   if (error || !customer) notFound();
 
   const { data: rfps } = await supabase.from("rfps").select("*").eq("customer_id", id).order("deadline");
+  const { data: taskTemplates } = await supabase.from("task_templates").select("id, name").order("name");
 
   const emails = (customer.rfp_email_recipients as string[] | null)?.join(", ") ?? "";
 
   return (
     <div className="space-y-8">
       <p>
-        <Link href="/customers" className="text-sm font-medium text-sky-600 dark:text-sky-400">
+        <Link href="/customers" className="text-sm font-medium text-[var(--accent)] hover:underline">
           ← Customers
         </Link>
       </p>
@@ -93,7 +94,7 @@ export default async function CustomerDetailPage({ params }: { params: Promise<{
           <div className="sm:col-span-2">
             <button
               type="submit"
-              className="rounded-lg bg-sky-600 px-4 py-2 text-sm font-medium text-white dark:bg-sky-500"
+              className="rounded-lg bg-[var(--accent)] px-4 py-2 text-sm font-medium text-white hover:bg-[var(--accent-hover)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)] transition-colors"
             >
               Save
             </button>
@@ -146,6 +147,27 @@ export default async function CustomerDetailPage({ params }: { params: Promise<{
             </select>
           </div>
           <div className="sm:col-span-2">
+            <label htmlFor="task_template_id" className="block text-sm font-medium">
+              Task template (optional)
+            </label>
+            <select
+              id="task_template_id"
+              name="task_template_id"
+              className="mt-1 w-full min-h-11 rounded-lg border border-[var(--border)] bg-[var(--background)] px-3 py-2 text-sm"
+              defaultValue=""
+            >
+              <option value="">None</option>
+              {(taskTemplates ?? []).map((t) => (
+                <option key={t.id as string} value={t.id as string}>
+                  {t.name as string}
+                </option>
+              ))}
+            </select>
+            <p className="mt-1 text-xs text-[var(--muted)]">
+              Generates tasks and default assignees when the RFP is created.
+            </p>
+          </div>
+          <div className="sm:col-span-2">
             <label htmlFor="arphie_url" className="block text-sm font-medium">
               Arphie URL
             </label>
@@ -169,7 +191,7 @@ export default async function CustomerDetailPage({ params }: { params: Promise<{
           <div className="sm:col-span-2">
             <button
               type="submit"
-              className="rounded-lg bg-sky-600 px-4 py-2 text-sm font-medium text-white dark:bg-sky-500"
+              className="rounded-lg bg-[var(--accent)] px-4 py-2 text-sm font-medium text-white hover:bg-[var(--accent-hover)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)] transition-colors"
             >
               Create RFP
             </button>

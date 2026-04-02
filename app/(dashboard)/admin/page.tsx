@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { redirect } from "next/navigation";
 import { getSessionContext } from "@/lib/auth/session";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
@@ -29,7 +30,15 @@ export default async function AdminPage() {
       <header>
         <h1 className="text-2xl font-semibold tracking-tight">Admin</h1>
         <p className="mt-1 text-sm text-[var(--muted)]">
-          Organization task depth and default RFP status email routing.
+          Organization task depth, task templates, and default RFP status email routing.
+        </p>
+        <p className="mt-3">
+          <Link
+            href="/admin/task-templates"
+            className="text-sm font-medium text-[var(--accent)] hover:underline"
+          >
+            Task templates →
+          </Link>
         </p>
       </header>
 
@@ -55,7 +64,7 @@ export default async function AdminPage() {
           </div>
           <button
             type="submit"
-            className="rounded-lg bg-sky-600 px-4 py-2 text-sm font-medium text-white dark:bg-sky-500"
+            className="rounded-lg bg-[var(--accent)] px-4 py-2 text-sm font-medium text-white hover:bg-[var(--accent-hover)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)] transition-colors"
           >
             Save
           </button>
@@ -103,7 +112,7 @@ export default async function AdminPage() {
           </fieldset>
           <button
             type="submit"
-            className="rounded-lg bg-sky-600 px-4 py-2 text-sm font-medium text-white dark:bg-sky-500"
+            className="rounded-lg bg-[var(--accent)] px-4 py-2 text-sm font-medium text-white hover:bg-[var(--accent-hover)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)] transition-colors"
           >
             Save email settings
           </button>

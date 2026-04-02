@@ -18,7 +18,7 @@ export function LoginWithGoogle() {
     <button
       type="button"
       onClick={() => void signIn()}
-      className="flex w-full items-center justify-center gap-2 rounded-xl bg-white px-4 py-3 text-sm font-medium text-neutral-900 shadow-sm ring-1 ring-black/5 transition hover:bg-neutral-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-500 dark:bg-neutral-100 dark:hover:bg-white"
+      className="flex w-full items-center justify-center gap-2 rounded-xl bg-white px-4 py-3 text-sm font-medium text-neutral-900 shadow-sm ring-1 ring-black/5 transition hover:bg-neutral-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)] dark:bg-neutral-100 dark:hover:bg-white"
     >
       <GoogleGlyph />
       Continue with Google

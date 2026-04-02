@@ -16,6 +16,54 @@ const taskCreateSchema = z.object({
   notes: z.string().optional().nullable(),
 });
 
+function parseAssigneeIdsFromFormData(formData: FormData): string[] {
+  const jsonRaw = formData.get("assignee_ids");
+  if (jsonRaw != null && String(jsonRaw).trim() !== "") {
+    try {
+      const arr = JSON.parse(String(jsonRaw)) as unknown;
+      const parsed = z.array(z.string().uuid()).safeParse(arr);
+      if (parsed.success) return [...new Set(parsed.data)];
+    } catch {
+      /* fall through */
+    }
+  }
+  const fromRepeated = formData
+    .getAll("assignee_id")
+    .map((v) => String(v))
+    .filter((s) => s.length > 0);
+  return [...new Set(fromRepeated)];
+}
+
+async function insertTaskAssigneeRowsVerified(
+  supabase: SupabaseClient,
+  ctx: SessionContext,
+  taskId: string,
+  userIds: string[],
+): Promise<void> {
+  const unique = [...new Set(userIds)];
+  if (unique.length === 0) return;
+  const rows = unique.map((user_id) => ({
+    task_id: taskId,
+    user_id,
+    assigned_by: ctx.userId,
+  }));
+  const { error } = await supabase.from("task_assignees").insert(rows);
+  if (error) throw new Error(error.message);
+  const { data: afterRows, error: verifyErr } = await supabase
+    .from("task_assignees")
+    .select("user_id")
+    .eq("task_id", taskId);
+  if (verifyErr) throw new Error(verifyErr.message);
+  const got = new Set((afterRows ?? []).map((r) => r.user_id as string));
+  for (const id of unique) {
+    if (!got.has(id)) {
+      throw new Error(
+        "Assignees did not persist or cannot be read back. Check RLS policies on task_assignees for your role.",
+      );
+    }
+  }
+}
+
 export async function createTask(formData: FormData) {
   const ctx = await getSessionContext();
   if (!ctx || !isPrivileged(ctx.profile.role)) throw new Error("Forbidden");
@@ -28,15 +76,28 @@ export async function createTask(formData: FormData) {
     notes: formData.get("notes") || null,
   });
   if (!parsed.success) throw new Error("Invalid task");
+  const assigneeIds = parseAssigneeIdsFromFormData(formData);
+  const assigneeParse = z.array(z.string().uuid()).safeParse(assigneeIds);
+  if (!assigneeParse.success) throw new Error("Invalid assignee list");
+
   const supabase = await createSupabaseServerClient();
-  const { error } = await supabase.from("tasks").insert({
-    rfp_id: parsed.data.rfp_id,
-    parent_task_id: parsed.data.parent_task_id,
-    title: parsed.data.title,
-    deadline: new Date(parsed.data.deadline).toISOString(),
-    notes: parsed.data.notes,
-  });
+  const { data: inserted, error } = await supabase
+    .from("tasks")
+    .insert({
+      rfp_id: parsed.data.rfp_id,
+      parent_task_id: parsed.data.parent_task_id,
+      title: parsed.data.title,
+      deadline: new Date(parsed.data.deadline).toISOString(),
+      notes: parsed.data.notes,
+    })
+    .select("id")
+    .single();
   if (error) throw new Error(error.message);
+  const taskId = inserted?.id as string;
+  if (assigneeParse.data.length > 0) {
+    await insertTaskAssigneeRowsVerified(supabase, ctx, taskId, assigneeParse.data);
+    await sendAssignmentNotifications(supabase, ctx, taskId, assigneeParse.data);
+  }
   revalidatePath(`/rfps/${parsed.data.rfp_id}`, "page");
   revalidatePath("/work");
   revalidatePath("/my-tasks");
@@ -115,6 +176,14 @@ async function sendAssignmentNotifications(
   }
 }
 
+/** Used after template apply: same Slack path as manual assignment. */
+export async function notifyAssignmentsForTask(taskId: string, assigneeUserIds: string[]) {
+  const ctx = await getSessionContext();
+  if (!ctx) throw new Error("Unauthorized");
+  const supabase = await createSupabaseServerClient();
+  await sendAssignmentNotifications(supabase, ctx, taskId, [...new Set(assigneeUserIds)]);
+}
+
 /**
  * Replace all assignees for a task. Slack/email-style notifications run only for **newly added** users.
  */
@@ -135,28 +204,7 @@ export async function setTaskAssignees(taskId: string, userIds: string[]) {
   if (delErr) throw new Error(delErr.message);
 
   if (unique.length > 0) {
-    const rows = unique.map((user_id) => ({
-      task_id: taskId,
-      user_id,
-      assigned_by: ctx.userId,
-    }));
-    // Plain insert after delete avoids composite onConflict quirks in the JS client.
-    const { error } = await supabase.from("task_assignees").insert(rows);
-    if (error) throw new Error(error.message);
-
-    const { data: afterRows, error: verifyErr } = await supabase
-      .from("task_assignees")
-      .select("user_id")
-      .eq("task_id", taskId);
-    if (verifyErr) throw new Error(verifyErr.message);
-    const got = new Set((afterRows ?? []).map((r) => r.user_id as string));
-    for (const id of unique) {
-      if (!got.has(id)) {
-        throw new Error(
-          "Assignees did not persist or cannot be read back. Check RLS policies on task_assignees for your role.",
-        );
-      }
-    }
+    await insertTaskAssigneeRowsVerified(supabase, ctx, taskId, unique);
   }
 
   const newlyAssigned = unique.filter((id) => !beforeSet.has(id));

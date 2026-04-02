@@ -5,6 +5,7 @@ import { z } from "zod";
 import { getSessionContext, isPrivileged } from "@/lib/auth/session";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { consoleEmailNotifier } from "@/lib/notifications/consoleEmail";
+import { notifyAssignmentsForTask } from "@/app/actions/tasks";
 import type { RfpStatus } from "@/lib/data/types";
 
 const rfpSchema = z.object({
@@ -29,6 +30,16 @@ function resolveRecipients(args: {
 export async function createRfp(formData: FormData) {
   const ctx = await getSessionContext();
   if (!ctx || !isPrivileged(ctx.profile.role)) throw new Error("Forbidden");
+  const templateRaw = formData.get("task_template_id");
+  const taskTemplateId =
+    templateRaw != null && String(templateRaw).trim() !== ""
+      ? String(templateRaw)
+      : null;
+  const templateParse = taskTemplateId
+    ? z.string().uuid().safeParse(taskTemplateId)
+    : { success: true as const, data: null as string | null };
+  if (!templateParse.success) throw new Error("Invalid task template");
+
   const parsed = rfpSchema.safeParse({
     customer_id: formData.get("customer_id"),
     title: formData.get("title"),
@@ -40,17 +51,45 @@ export async function createRfp(formData: FormData) {
   });
   if (!parsed.success) throw new Error("Invalid RFP");
   const supabase = await createSupabaseServerClient();
-  const { error } = await supabase.from("rfps").insert({
-    customer_id: parsed.data.customer_id,
-    title: parsed.data.title,
-    deadline: new Date(parsed.data.deadline).toISOString(),
-    status: parsed.data.status,
-    arphie_url: parsed.data.arphie_url,
-    arphie_external_id: parsed.data.arphie_external_id,
-    notes: parsed.data.notes,
-  });
+  const { data: rfpRow, error } = await supabase
+    .from("rfps")
+    .insert({
+      customer_id: parsed.data.customer_id,
+      title: parsed.data.title,
+      deadline: new Date(parsed.data.deadline).toISOString(),
+      status: parsed.data.status,
+      arphie_url: parsed.data.arphie_url,
+      arphie_external_id: parsed.data.arphie_external_id,
+      notes: parsed.data.notes,
+    })
+    .select("id")
+    .single();
   if (error) throw new Error(error.message);
+  const rfpId = rfpRow?.id as string;
+
+  if (templateParse.data) {
+    const { data: notifyRows, error: applyErr } = await supabase.rpc("apply_task_template", {
+      p_rfp_id: rfpId,
+      p_template_id: templateParse.data,
+    });
+    if (applyErr) throw new Error(applyErr.message);
+
+    type ApplyRow = { created_task_id: string; assignee_user_id: string };
+    const rows = (notifyRows ?? []) as ApplyRow[];
+    const byTask = new Map<string, string[]>();
+    for (const row of rows) {
+      if (!row.created_task_id || !row.assignee_user_id) continue;
+      const list = byTask.get(row.created_task_id) ?? [];
+      list.push(row.assignee_user_id);
+      byTask.set(row.created_task_id, list);
+    }
+    for (const [taskId, userIds] of byTask) {
+      await notifyAssignmentsForTask(taskId, userIds);
+    }
+  }
+
   revalidatePath(`/customers/${parsed.data.customer_id}`);
+  revalidatePath(`/rfps/${rfpId}`, "page");
   revalidatePath("/work");
 }
 

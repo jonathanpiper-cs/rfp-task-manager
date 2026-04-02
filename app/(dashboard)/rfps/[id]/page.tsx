@@ -3,11 +3,12 @@ import Link from "next/link";
 import { getSessionContext, isPrivileged } from "@/lib/auth/session";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { updateRfp } from "@/app/actions/rfps";
-import { createTask, submitRemoveAssigneeForm } from "@/app/actions/tasks";
+import { submitRemoveAssigneeForm } from "@/app/actions/tasks";
 import { taskDepth } from "@/lib/tasks/tree";
 import type { TaskRow, TaskStatus } from "@/lib/data/types";
 import { TaskStatusForm } from "@/components/TaskStatusForm";
 import { TaskAssigneePicker } from "@/components/TaskAssigneePicker";
+import { CreateTaskForm } from "@/components/CreateTaskForm";
 import { assigneeChipClass, assigneeChipRemoveClass } from "@/lib/ui/assigneeChip";
 
 export default async function RfpDetailPage({ params }: { params: Promise<{ id: string }> }) {
@@ -81,7 +82,7 @@ export default async function RfpDetailPage({ params }: { params: Promise<{ id: 
   return (
     <div className="space-y-8">
       <p className="text-sm">
-        <Link href={`/customers/${customerId}`} className="font-medium text-sky-600 dark:text-sky-400">
+        <Link href={`/customers/${customerId}`} className="font-medium text-[var(--accent)] hover:underline">
           ← {customerName}
         </Link>
       </p>
@@ -176,7 +177,7 @@ export default async function RfpDetailPage({ params }: { params: Promise<{ id: 
           <div className="sm:col-span-2">
             <button
               type="submit"
-              className="rounded-lg bg-sky-600 px-4 py-2 text-sm font-medium text-white dark:bg-sky-500"
+              className="rounded-lg bg-[var(--accent)] px-4 py-2 text-sm font-medium text-white hover:bg-[var(--accent-hover)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)] transition-colors"
             >
               Save RFP
             </button>
@@ -186,69 +187,16 @@ export default async function RfpDetailPage({ params }: { params: Promise<{ id: 
 
       <section className="rounded-2xl border border-[var(--border)] bg-[var(--surface)]/30 p-4">
         <h2 className="text-sm font-semibold">New task</h2>
-        <form action={createTask} className="mt-4 grid gap-4 sm:grid-cols-2">
-          <input type="hidden" name="rfp_id" value={rfpId} />
-          <div className="sm:col-span-2">
-            <label htmlFor="parent_task_id" className="block text-sm font-medium">
-              Parent task (optional)
-            </label>
-            <select
-              id="parent_task_id"
-              name="parent_task_id"
-              className="mt-1 w-full min-h-11 rounded-lg border border-[var(--border)] bg-[var(--background)] px-3 py-2 text-sm"
-            >
-              <option value="">— Top level —</option>
-              {parentOptions.map((p) => (
-                <option key={p.id} value={p.id}>
-                  {p.label}
-                </option>
-              ))}
-            </select>
-          </div>
-          <div className="sm:col-span-2">
-            <label htmlFor="task_title" className="block text-sm font-medium">
-              Title
-            </label>
-            <input
-              id="task_title"
-              name="title"
-              required
-              className="mt-1 w-full min-h-11 rounded-lg border border-[var(--border)] bg-[var(--background)] px-3 py-2 text-sm"
-            />
-          </div>
-          <div className="sm:col-span-2">
-            <label htmlFor="task_deadline" className="block text-sm font-medium">
-              Deadline (must be on/before RFP deadline)
-            </label>
-            <input
-              id="task_deadline"
-              name="deadline"
-              type="datetime-local"
-              required
-              defaultValue={deadlineLocal}
-              className="mt-1 w-full min-h-11 rounded-lg border border-[var(--border)] bg-[var(--background)] px-3 py-2 text-sm"
-            />
-          </div>
-          <div className="sm:col-span-2">
-            <label htmlFor="task_notes" className="block text-sm font-medium">
-              Notes
-            </label>
-            <textarea
-              id="task_notes"
-              name="notes"
-              rows={2}
-              className="mt-1 w-full rounded-lg border border-[var(--border)] bg-[var(--background)] px-3 py-2 text-sm"
-            />
-          </div>
-          <div className="sm:col-span-2">
-            <button
-              type="submit"
-              className="rounded-lg bg-sky-600 px-4 py-2 text-sm font-medium text-white dark:bg-sky-500"
-            >
-              Add task
-            </button>
-          </div>
-        </form>
+        <CreateTaskForm
+          rfpId={rfpId}
+          defaultDeadlineLocal={deadlineLocal}
+          parentOptions={parentOptions}
+          profiles={(profiles ?? []).map((p) => ({
+            id: p.id as string,
+            fullName: p.full_name as string | null,
+            email: p.email as string,
+          }))}
+        />
       </section>
 
       <section>

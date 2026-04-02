@@ -83,6 +83,12 @@ A user may change a task’s **status** if **either** (a) they are **assigned** 
   - Fields: title, **deadline** (required, must be ≤ parent RFP deadline), **status**, **notes** (rich text optional later; plain text MVP), optional **`parent_task_id`** (null = top-level task under the RFP).  
   - **Nesting depth:** Up to **N** levels of tasks under a single RFP, where **N is configurable** (not a hard-coded constant in application code). Product default **N = 3** (levels **1 → 2 → 3** under the RFP: root task, child, grandchild). The limit is enforced at **create/move** time using the **current** configured value (e.g. `org_settings.max_task_nesting_depth` or equivalent), **Admin-editable** within a sensible bounded range (e.g. 1–5) to prevent runaway trees.  
   - **Assignments:** many-to-many **User ↔ Task** (multiple assignees). Each **assignment row** records **`assigned_by`** (user id of the actor who added that assignee) and **`assigned_at`**. Re-adding or changing assignees updates or preserves history per product rule: **at minimum**, the **current** assignee list shows **who assigned each user** to that task (if the same user is removed and re-added, the latest `assigned_by` applies). **API/system** assignments may use a designated system actor or nullable `assigned_by` with explicit policy in implementation notes.
+  - **Create with assignees:** privileged users may set **initial assignees** in the same flow as **creating** a task; notifications behave like any other new assignment.
+- **Task template**  
+  - **Admin-defined** reusable definition used when **creating an RFP** (optional).  
+  - Fields: **name**, optional **description**, and an ordered **tree of steps** (same nesting rules as real tasks relative to org **`max_task_nesting_depth`**).  
+  - Each **step** has: **title**, optional **notes**, **parent step** (for hierarchy within the template), **deadline anchor** (**RFP deadline** or **RFP creation time**), **integer offset in days** (negative = before the anchor, positive = after), and **default assignees** (profile ids).  
+  - **Apply:** on RFP creation, selecting a template creates real **tasks** under that RFP with computed deadlines (**clamped** to the RFP deadline so DB rules stay satisfied), inserts **task_assignees** with **`assigned_by`** set to the acting user, and fires **assignment notifications** like manual assignment.
 - **User profile**  
   - Linked to auth user id; fields: display name, **Slack user id** (for DMs or mentions), notification preferences JSON, role.
 
@@ -91,9 +97,9 @@ A user may change a task’s **status** if **either** (a) they are **assigned** 
 **Privileged (Manager/Admin)**
 
 1. Create/edit **Customer** (set **`slack_channel_id`** via **Slack channel picker** when integration is enabled, or paste ID; see §5).
-2. Create/edit **RFP** attached to customer; set **deadline** and **status**.
-3. Create/edit **Tasks** on an RFP—including **subtasks** under an existing task—subject to the configured **maximum task nesting depth**; set task **deadline** (validated vs RFP), **notes**, **status**. Moving a task in the tree must not violate max depth.  
-4. **Assign** one or more users per task; each assignment stores **assigned by** (acting user) and timestamp so **assignees always know who assigned them**.
+2. Create/edit **RFP** attached to customer; set **deadline** and **status**; optionally choose a **task template** so the system creates an initial task tree and default assignees when the RFP is created.
+3. Create/edit **Tasks** on an RFP—including **subtasks** under an existing task—subject to the configured **maximum task nesting depth**; set task **deadline** (validated vs RFP), **notes**, **status**; optionally set **assignees at creation time**. Moving a task in the tree must not violate max depth.  
+4. **Assign** one or more users per task (including after create); each assignment stores **assigned by** (acting user) and timestamp so **assignees always know who assigned them**.
 5. **System view:** sort/filter by **customer**, **RFP deadline**, and **completion proxy** (e.g. % of **leaf** or **all** tasks in terminal “completed” status—define one rule in implementation and keep consistent in UI copy).  
 6. **Task operations view:** sort by deadline; **group by account** or **assignee**; **hide completed** tasks.
 
@@ -102,7 +108,8 @@ A user may change a task’s **status** if **either** (a) they are **assigned** 
 1. **Admin panel:** configure **organization-default** email recipients and which **RFP statuses** trigger email (e.g. “Completed”).  
 2. **Per-customer email:** each **Customer** record supports **per-customer RFP status email configuration**: optional additional recipients and/or a flag to **exclude organization defaults** for that customer only (so stakeholders can be account-specific without spamming the global list). Effective recipient set is computed deterministically (merge + dedupe, or customer-only when opted in).  
 3. **Task tree policy:** configure **`max_task_nesting_depth`** (or equivalent) for the organization—**not** hard-coded in source; default **3** levels under the RFP.  
-4. Room for future admin settings (feature flags, integration keys).
+4. **Task templates:** create, edit, and delete **task templates** (name, description, hierarchical steps, relative deadlines, default assignees). **Managers** can **read** templates and **apply** them when creating an RFP; only **admins** can change template definitions.  
+5. Room for future admin settings (feature flags, integration keys).
 
 **All users**
 
@@ -112,7 +119,7 @@ A user may change a task’s **status** if **either** (a) they are **assigned** 
 
 **Notifications**
 
-1. **Slack:** notify user when **newly assigned** to a task (and optionally on reassignment); message should include **who assigned** them when `assigned_by` is present.
+1. **Slack:** notify user when **newly assigned** to a task (and optionally on reassignment)—including assignments set **at task creation** and **default assignees** from an applied **task template**; message should include **who assigned** them when `assigned_by` is present.
 2. **Slack reminders:** configurable offsets (e.g. 7d, 3d, 1d, 1h before due)—**defaults on**, user can disable or adjust in Settings.
 3. **Email:** on **RFP status** change to configured states, send to the **resolved recipient list** (organization defaults ± per-customer rules on the RFP’s customer).
 

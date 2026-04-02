@@ -58,3 +58,5 @@ next-env.d.ts
 # Supabase CLI local state (if used)
 .branches
 .temp
+
+.claude

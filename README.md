@@ -20,13 +20,14 @@ Next.js app for RFP-centric task management: **customers**, **RFPs**, **nested t
    - `supabase/migrations/20260324120000_profiles_backfill_and_ensure.sql` (backfills profiles for users who signed up before the auth trigger existed)
    - `supabase/migrations/20260324140000_fix_rls_recursion_task_assignees.sql` (fixes `infinite recursion detected in policy for relation "task_assignees"` if you already applied an older `initial_schema`)
    - `supabase/migrations/20260324160000_bootstrap_first_admin_trigger.sql` (allows the **first** admin via the app; see below)
+   - `supabase/migrations/20260330120000_task_templates.sql` (**task templates** + `apply_task_template` RPC for optional task trees on new RFPs)
 3. If your Postgres version errors on `execute function` in triggers, replace with `execute procedure` for the same function names (older Postgres).
 
 ### Roles: member, manager, admin
 
 - **Member** — default after signup; sees assigned work and Settings.
 - **Manager** — can manage customers, RFPs, tasks, and assignments (`/customers`, `/work`, etc.).
-- **Admin** — everything managers can do, plus `/admin` (org email defaults, max task depth).
+- **Admin** — everything managers can do, plus `/admin` (org email defaults, max task depth, **task templates** under `/admin/task-templates`).
 
 **Becoming the first admin**
 
